@@ -1,0 +1,18 @@
+services:
+  sevasathi:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      AZURE_SPEECH_KEY: "${AZURE_SPEECH_KEY:-}"
+      AZURE_SPEECH_REGION: "${AZURE_SPEECH_REGION:-}"
+      BHASHINI_INFERENCE_KEY: "${BHASHINI_INFERENCE_KEY:-}"
+      BHASHINI_SERVICES_JSON: "${BHASHINI_SERVICES_JSON:-}"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

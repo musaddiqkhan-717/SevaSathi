@@ -1,0 +1,30 @@
+name: Verify SevaSathi
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: Build and start without secrets
+        run: docker compose up --build -d --wait
+      - name: Check app and regional voices
+        run: |
+          curl --fail --silent http://localhost:3000/ | grep -qi SevaSathi
+          curl --fail --silent http://localhost:3000/health | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const x=JSON.parse(s);if(x.status!=="ok"||x.apiKeysRequired!==false)process.exit(1)})'
+          curl --fail --silent http://localhost:3000/api/voice/local-capabilities | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{if(!JSON.parse(s).languages.includes("te"))process.exit(1)})'
+      - name: Logs
+        if: always()
+        run: docker compose logs
+      - name: Clean up
+        if: always()
+        run: docker compose down
